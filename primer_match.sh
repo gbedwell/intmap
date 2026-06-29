@@ -103,6 +103,7 @@ awk -v p1="$P1_COL" -v p2="$P2_COL" \
     -v pid="$PRIMER_ID_COL" -v pseq="$PRIMER_SEQ_COL" \
     'BEGIN { FS=OFS="\t"; in_ref=1 }
      FNR==1 && NR>1 { in_ref=0 }
+     { gsub(/\r/, "") }
      in_ref {
          if (FNR==1 && $pseq !~ /^[ACGTNacgtn]+$/) next
          map[$pid] = toupper($pseq)
