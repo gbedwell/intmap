@@ -148,7 +148,7 @@ def fetch_sequence(coordinates, genome, U3, shift, misprime_win):
     return sequence.upper()
 
 
-def is_misprimed(seq, primer, matrix, seed_len = 6, max_seed_error = 0.2, min_match_frac = 0.7,
+def is_misprimed(seq, primer, matrix, seed_len = 6, max_seed_error = 0.2, min_match_id = 0.7,
                  gap_open = 10, gap_extend = 2):
     def aln_score(query, target, seed_at_5prime):
         result = parasail.sw_trace_striped_16(query, target, gap_open, gap_extend, matrix)
@@ -187,7 +187,7 @@ def is_misprimed(seq, primer, matrix, seed_len = 6, max_seed_error = 0.2, min_ma
             if in_seed(i):
                 seed_error += 1
 
-        return (seed_error / seed_len <= max_seed_error) and (match >= len(query) * min_match_frac)
+        return (seed_error / seed_len <= max_seed_error) and (match >= len(query) * min_match_id)
 
     return aln_score(primer, seq, seed_at_5prime = False) or \
            aln_score(revcomp(primer), seq, seed_at_5prime = True)
@@ -822,10 +822,10 @@ def estimate_abundance(location_indices, lengths, min_length):
     loc_indices = location_indices.astype(int)
     np.add.at(slmat, (length_indices, loc_indices), 1)
     
-    row_sums = slmat.sum(axis=1)
-    keep_rows = row_sums > 0
+    # row_sums = slmat.sum(axis=1)
+    # keep_rows = row_sums > 0
 
-    slmat = slmat[keep_rows, :]
+    # slmat = slmat[keep_rows, :]
 
     result = maxEM(slmat)
     

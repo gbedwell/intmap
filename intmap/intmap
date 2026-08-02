@@ -265,6 +265,21 @@ parser.add_argument('-misprime_win',
                     help='''The one-sided window size in which to check for mispriming.
                     Defaults to 25.''',
                     default=25)
+parser.add_argument('-misprime_seed_len',
+                    type=int, 
+                    help='''The number of nucleotides from the 3' end of the defined 
+                    primer sequence to consider the seed region. Defaults to 6.''',
+                    default=6)
+parser.add_argument('-misprime_seed_mismatch',
+                    type=float, 
+                    help='''The allowed mismatch rate in the seed region of the defined 
+                    primer sequence. Defaults to 0.2.''',
+                    default=0.2)
+parser.add_argument('-misprime_match_id',
+                    type=float, 
+                    help='''The minimum overall match rate to the defined primer sequence. 
+                    Defaults to 0.7.''',
+                    default=0.7)
 parser.add_argument('-num_perm',
                     type=int, 
                     help='''The number of permutations in the minhash fingerprint. 
@@ -593,6 +608,10 @@ if __name__ == "__main__":
         parser.error('ltr_primer must be defined to check for mispriming.')
     if args.check_mispriming and args.genome_fasta is None:
         parser.error('genome_fasta must be defined when misprime_mismatch > -1.')
+    if args.check_mispriming and (args.misprime_seed_mismatch < 0 or args.misprime_seed_mismatch > 0.4):
+        parser.error('misprime_seed_mismatch must be > 0 and <= 0.4')
+    if args.check_mispriming and (args.misprime_match_id < 0.5 or args.misprime_match_id > 1):
+        parser.error('misprime_match_id must be >= 0.5 and < 1')
     if args.v_idx_dir is None:
         parser.error('v_idx_dir must be defined.')
     if args.v_idx_name is None:
@@ -771,6 +790,9 @@ if __name__ == "__main__":
             print(f'Look for mispriming: True', flush = True)
             print(f'LTR primer sequence: {args.ltr_primer}', flush = True)
             print(f'Mispriming window size: {args.misprime_win} bp', flush = True)
+            print(f'Mispriming seed length: {args.misprime_seed_len} bp', flush = True)
+            print(f'Mispriming seed error rate: {args.misprime_seed_mismatch}', flush = True)
+            print(f'Mispriming match identity: {args.misprime_match_id}', flush = True)
         else:
             print('Look for mispriming: False', flush = True)
         
@@ -1299,7 +1321,10 @@ if __name__ == "__main__":
                 misprime_win = args.misprime_win
             )
 
-            if is_misprimed(seq = seq, primer = ltr_primer, matrix = ps_matrix):
+            if is_misprimed(seq = seq, primer = ltr_primer, matrix = ps_matrix, 
+                            seed_len = args.misprime_seed_len, 
+                            max_seed_error = args.misprime_seed_mismatch, 
+                            min_match_id = args.misprime_match_id):
                 del kept_dict[key]
                 misprime_reads.append((key, seq))
                 n_misprime += 1
