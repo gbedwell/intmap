@@ -232,6 +232,42 @@ def test_collapse_group():
     
     assert result == expected
     
+def run_collapse(pos_counts, abundant_fc, min_count = 1):
+    read_mapping = {("chr1", p, "+"): [f"r{p}_{k}" for k in range(c)] for p, c, _ in pos_counts}
+    updates = collapse_group(
+        chrom_strand_tuple=("chr1", "+"),
+        pos_counts=pos_counts,
+        cluster_win=5,
+        min_count=min_count,
+        abundant_fc=abundant_fc,
+        read_mapping=read_mapping
+    )
+    totals = {}
+    for p, c, _ in pos_counts:
+        for read_name in read_mapping[("chr1", p, "+")]:
+            target = int(updates.get(read_name, p))
+            totals[target] = totals.get(target, 0) + 1
+    return totals
+
+def test_collapse_group_abundant_fc():
+    pos_counts = [(100, 10, 10), (102, 2, 2), (103, 8, 8), (500, 5, 5)]
+    assert run_collapse(pos_counts, 1) == {100: 20, 500: 5}
+    assert run_collapse(pos_counts, 2) == {100: 12, 103: 8, 500: 5}
+    assert run_collapse(pos_counts, 100) == {100: 10, 102: 2, 103: 8, 500: 5}
+
+def test_collapse_group_kept_position_keeps_its_reads():
+    pos_counts = [(100, 10, 10), (104, 8, 8), (108, 3, 3)]
+    assert run_collapse(pos_counts, 1) == {100: 18, 108: 3}
+    assert run_collapse(pos_counts, 2) == {100: 10, 104: 11}
+
+def test_collapse_group_dup_count_fold_change():
+    pos_counts = [(100, 10, 100), (103, 8, 8)]
+    assert run_collapse(pos_counts, 2) == {100: 18}
+
+def test_collapse_group_low_count_positions():
+    pos_counts = [(100, 10, 10), (102, 2, 2), (103, 8, 8), (106, 3, 3)]
+    assert run_collapse(pos_counts, 100, min_count = 5) == {100: 12, 103: 11}
+
 def test_consolidate_new_dups():
     kept_dict = {
         'read1': {'chrom': 'chr1', 'start': 100, 'end': 200, 'strand': '+', 'count': 10, 'map_qual': 30, 'mean_qual': 25, 'ltr_umi': 'N', 'linker_umi': 'N'},

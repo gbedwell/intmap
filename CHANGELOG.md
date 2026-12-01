@@ -67,6 +67,13 @@
 + Added `misprime_win` to give users control over the window size used when checking for mispriming.
 + Added the helper script primer_match.sh to extract primer sequences from a reference file.
 
-## v2.0.3 (2026-06-04)
+## v2.0.3 (2026-08-02)
 + Exposed more mispriming parameters (`misprime_seed_len`, `misprime_seed_mismatch`, and `misprime_match_id`) to the user.
 + Fixed an inconsistency with Berry's method in the MLE abundance estimation procedure.
+
+## v2.0.4 (2026-11-23)
++ Added a deterministic sort order when identifying abundant sites in the final pass.
+  + Ties were previously handled by NumPy internals. They are now resolved to the lowest coordinate.
++ Fixed a bug in final site assignment wherein sites within `cluster_win`  were over-clustered in instances when more than one abundant site met the `abundant_fc` threshold.
+  + In previous versions, a single abundant site would absorb all sites within `cluster_win`, including other kept abundant sites. In the fixed code, abundant sites keep their reads unless a site within `cluster_win` is at least `abundant_fc`-fold more abundant.
++ Fixed a numerical instability issue in MLE abundance estimation that occurred with sparse data.

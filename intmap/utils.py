@@ -351,45 +351,53 @@ def collapse_group(chrom_strand_tuple, pos_counts, cluster_win, min_count,
     abundant_counts = counts[abundant_mask]
     abundant_dup_counts = dup_counts[abundant_mask]
     
-    sort_idx = np.argsort(abundant_counts)[::-1]
+    # sort_idx = np.argsort(abundant_counts)[::-1]
+    sort_idx = np.argsort(-abundant_counts, kind = 'stable')
     abundant_positions = abundant_positions[sort_idx]
     abundant_counts = abundant_counts[sort_idx]
     abundant_dup_counts = abundant_dup_counts[sort_idx]
 
     keep_abundant = np.ones(len(abundant_positions), dtype = bool)
+    anchor_of = {}
     collapsed = set()
     for i in range(1, len(abundant_positions)):
-        if i in collapsed:
-            continue
-            
         valid_positions_mask = np.array([j not in collapsed for j in range(i)])
+        valid_indices = np.arange(i)[valid_positions_mask]
         valid_positions = abundant_positions[:i][valid_positions_mask]
-        
+
         if len(valid_positions) > 0:
             nearby_mask = np.abs(valid_positions - abundant_positions[i]) <= cluster_win
             if any(nearby_mask):
                 valid_counts = abundant_counts[:i][valid_positions_mask]
                 valid_dup_counts = abundant_dup_counts[:i][valid_positions_mask]
-                
+
                 max_nearby_count = np.max(valid_counts[nearby_mask])
                 max_nearby_dup_count = np.max(valid_dup_counts[nearby_mask])
-                
-                if max_nearby_count >= abundant_counts[i] * abundant_fc:
+
+                if (max_nearby_count >= abundant_counts[i] * abundant_fc or
+                        max_nearby_dup_count >= abundant_dup_counts[i] * abundant_fc):
                     keep_abundant[i] = False
                     collapsed.add(i)
-                elif max_nearby_dup_count >= abundant_dup_counts[i] * abundant_fc:
-                    keep_abundant[i] = False
-                    collapsed.add(i)
-    
+                    anchor_of[i] = valid_indices[nearby_mask][0]
+
     final_abundant_positions = abundant_positions[keep_abundant]
-    
+
     read_updates = {}
+
+    def assign(pos, target):
+        for read_name in read_mapping[(chrom_strand_tuple[0], pos, chrom_strand_tuple[1])]:
+            if read_name not in read_updates:
+                read_updates[read_name] = target
+
+    for i, pos in enumerate(abundant_positions):
+        assign(pos, pos if keep_abundant[i] else abundant_positions[anchor_of[i]])
+
+    low_positions = positions[~abundant_mask]
     for abundant_pos in final_abundant_positions:
-        collapse_mask = np.abs(positions - abundant_pos) <= cluster_win
-        for pos in positions[collapse_mask]:
-            for read_name in read_mapping[(chrom_strand_tuple[0], pos, chrom_strand_tuple[1])]:
-                read_updates[read_name] = abundant_pos
-    
+        collapse_mask = np.abs(low_positions - abundant_pos) <= cluster_win
+        for pos in low_positions[collapse_mask]:
+            assign(pos, abundant_pos)
+
     return read_updates
 
 def consolidate_new_dups(kept_dict):
@@ -679,7 +687,7 @@ def phi_update_default(obj):
     unsuccessful_update = False
     for config in knot_configs:
         try:
-            knot_formula = f"bs(x, knots={config['knots']}, degree={config['degree']}, include_intercept=True)"
+            knot_formula = f"0 + bs(x, knots={config['knots']}, degree={config['degree']}, include_intercept=True)"
             X = patsy.dmatrix(knot_formula, df)
             
             family = sm.families.Poisson()

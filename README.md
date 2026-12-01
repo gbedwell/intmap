@@ -219,7 +219,7 @@ ATTGCATCAA; TTTGCGGAGC, GCGATATAGC; ATGGACTACT
 74. `-long_read`, `--long_read`, `-lr`, or `--lr`: When set/True, reads are processed as long-reads (ONT/PB).
 75. `-lr_type`: The type of long-read sequencing. Fills in the -x value in minimap2. Choices: map-ont, map-pb, map-hifi, lr:hq. Defaults to map-ont.
 76. `-annotations`: File paths to genomic annotation files (comma-separated). When not None, ISs overlapping each feature-set and the distance from each IS to the nearest feature in each feature-set are determined. Annotation files are assumed to be in BED format. Nearest distance is determined independently of feature strandedness.
-77. `-write_peaks` or `--write_peaks`: When set/True, mapped sites are collapsed into peaks and peak ranges our output.
+77. `-write_peaks` or `--write_peaks`: When set/True, mapped sites are collapsed into peaks and peak ranges are output.
 78. `-stranded_peaks`, `--stranded_peaks`: When set/True, peaks are called by strand. This should not be set for e.g., AAV integration.
 79. `-peak_win`: Maximum distance (bp) between sites to merge into a single peak. Only used when write_peaks is True. Defaults to 25.
 80. `-peak_alpha`: Significance threshold for retaining single-strand IS positions in peaks. Expressed as the probability of only observing mapped sites on a given strand. Sites where this probability is >= peak_alpha are deemed high quality. Only used when write_peaks is True. Defaults to 0.05.
